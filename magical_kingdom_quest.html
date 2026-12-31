@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magical Kingdom Quest</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:18px;min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#fbe4f1,#e5e2ff 55%,#d9f5ee);font-family:system-ui,Segoe UI,sans-serif;color:#352b50}
+main{width:min(100%,580px);padding:20px;background:#ffffffdf;border:2px solid white;border-radius:26px;box-shadow:0 14px 40px #60408020}
+h1{text-align:center;margin:3px 0;font-size:clamp(1.5rem,5vw,2.1rem)}.sub{text-align:center;color:#6e6286;margin:4px 0 15px}
+.stats,.levels,.characters{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0}.pill{background:#f4edff;border-radius:13px;padding:8px 12px;font-weight:700}
+.label{font-size:.9rem;font-weight:750;margin-top:14px}.choice{border:2px solid #e4d8f8;background:#fff;border-radius:14px;padding:8px 12px;cursor:pointer;color:#423653;font-weight:650}.choice[aria-pressed=true]{border-color:#8d70d5;background:#f1eaff}.choice:disabled{opacity:.45;cursor:not-allowed}
+canvas{display:block;width:100%;height:auto;border:2px solid white;border-radius:18px;background:#cce9ff;touch-action:pan-y}.overlay{position:relative}.cover{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:18px;background:#fff9ffdf;border-radius:16px}.cover h2{margin:0 0 8px}.cover p{max-width:350px;margin:0 auto 14px}.hidden{display:none}
+button.main{border:0;border-radius:16px;padding:12px 22px;background:#8d70d5;color:white;font-size:1.05rem;font-weight:750;cursor:pointer}.controls{display:flex;justify-content:center;gap:14px;margin:12px}.controls button{border:0;border-radius:16px;padding:12px 28px;background:#8d70d5;color:white;font-size:1.2rem;cursor:pointer}.help,.message{text-align:center;color:#6e6286;font-size:.9rem}.message{min-height:24px;color:#493a62;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>✨ Magical Kingdom Quest 👑</h1>
+<p class="sub">Choose a friend, explore magical worlds and collect stars!</p>
+<div class="label">Choose your character</div>
+<div class="characters" id="characters">
+<button class="choice" data-char="👸🏻" aria-pressed="true">👸🏻 Princess</button>
+<button class="choice" data-char="🧚" aria-pressed="false">🧚 Fairy</button>
+<button class="choice" data-char="🐰" aria-pressed="false">🐰 Bunny</button>
+<button class="choice" data-char="🦊" aria-pressed="false">🦊 Fox</button>
+</div>
+<div class="label">Choose a level</div>
+<div class="levels" id="levels">
+<button class="choice" data-level="0" aria-pressed="true">🌷 1. Flower Garden</button>
+<button class="choice" data-level="1" disabled>🌙 2. Moon Castle 🔒</button>
+<button class="choice" data-level="2" disabled>🌈 3. Rainbow Sky 🔒</button>
+</div>
+<div class="stats"><div class="pill">⭐ Stars: <span id="score">0</span></div><div class="pill">🎯 Goal: <span id="goal">8</span></div><div class="pill">⏱️ <span id="time">40</span>s</div></div>
+<div class="overlay">
+<canvas id="game" width="480" height="520" aria-label="Move your character to collect stars and avoid clouds"></canvas>
+<section class="cover" id="cover"><div style="font-size:3rem">👸🏻 🧚 🐰</div><h2 id="coverTitle">Welcome, adventurer!</h2><p id="coverText">Collect 8 stars to unlock Moon Castle. Avoid rainy clouds. Choose your character and press start!</p><button class="main" id="start">Start level ▶</button></section>
+</div>
+<div class="controls"><button id="left" aria-label="Move left">⬅️</button><button id="right" aria-label="Move right">➡️</button></div>
+<p class="help">Use ← → arrow keys or the buttons. You can also tap the left or right side of the game.</p>
+<div class="message" id="message" aria-live="polite">Your magical adventure is waiting!</div>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d'),cover=$('cover');
+const scoreEl=$('score'),goalEl=$('goal'),timeEl=$('time'),message=$('message');
+const levels=[
+ {name:'Flower Garden',emoji:'🌷',goal:8,time:40,sky:['#b9e5ff','#f8d9ed'],spawn:.72,speed:125,obstacle:'🌧️',decor:['🌸','🌼']},
+ {name:'Moon Castle',emoji:'🌙',goal:12,time:45,sky:['#25275c','#947fc7'],spawn:.60,speed:155,obstacle:'☄️',decor:['🌙','🏰']},
+ {name:'Rainbow Sky',emoji:'🌈',goal:16,time:50,sky:['#a8dcff','#f9c8e8'],spawn:.49,speed:185,obstacle:'⚡',decor:['🌈','☁️']}
+];
+let level=0,character='👸🏻',player=240,score=0,seconds=40,objects=[],running=false,last=0,spawn=0,raf=0,left=false,right=false,keys={};
+let unlocked=0;
+function setChoices(){
+ document.querySelectorAll('[data-char]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.char===character));});
+ document.querySelectorAll('[data-level]').forEach(b=>{const n=+b.dataset.level;b.disabled=n>unlocked;b.setAttribute('aria-pressed',String(n===level));b.textContent=(n===0?'🌷 1. Flower Garden':n===1?'🌙 2. Moon Castle':'🌈 3. Rainbow Sky')+(n>unlocked?' 🔒':'');});
+}
+function draw(){
+ const L=levels[level],g=ctx.createLinearGradient(0,0,0,520);g.addColorStop(0,L.sky[0]);g.addColorStop(1,L.sky[1]);ctx.fillStyle=g;ctx.fillRect(0,0,480,520);
+ ctx.textAlign='center';ctx.globalAlpha=.65;ctx.font='27px sans-serif';for(let i=0;i<24;i++){ctx.fillText('✦',(i*97+29)%480,(i*67+35)%490)}ctx.globalAlpha=1;
+ ctx.font='38px sans-serif';ctx.fillText(L.decor[0],55,75);ctx.fillText(L.decor[1],420,95);
+ if(level===0){ctx.font='28px sans-serif';ctx.fillText('🌿',45,480);ctx.fillText('🌿',435,480)}
+ objects.forEach(o=>{ctx.font='35px sans-serif';ctx.fillText(o.kind==='star'?'⭐':L.obstacle,o.x,o.y)});
+ ctx.font='49px sans-serif';ctx.fillText(character,player,470);
+}
+function reset(){player=240;score=0;seconds=levels[level].time;objects=[];spawn=0;scoreEl.textContent=0;goalEl.textContent=levels[level].goal;timeEl.textContent=seconds;message.textContent='Collect the sparkling stars!';}
+function showCover(title,desc,button){$('coverTitle').textContent=title;$('coverText').textContent=desc;const b=$('start');b.textContent=button;cover.classList.remove('hidden');}
+function finish(won){
+ running=false;cancelAnimationFrame(raf);
+ if(won&&level===0)unlocked=Math.max(unlocked,1);
+ if(won&&level===1)unlocked=Math.max(unlocked,2);
+ setChoices();
+ if(won&&level<2){showCover('Level complete! 🎉','You reached the goal! Choose your next unlocked world, or play this level again.','Continue adventure ▶');}
+ else if(won){showCover('Rainbow champion! 🏆','You completed all three magical worlds. You are a star collector!','Play again ↻');}
+ else{showCover('Lovely try! 💖','You collected '+score+' stars. You need '+levels[level].goal+' to complete this level. Give it another go!','Try again ↻');}
+ message.textContent=won?'Level complete!':'Time is up. Try again!';
+}
+function start(){reset();running=true;cover.classList.add('hidden');last=0;raf=requestAnimationFrame(loop);}
+function loop(t){if(!running)return;const dt=Math.min((t-last)/1000||0,.05);last=t;seconds-=dt;spawn+=dt;const L=levels[level];
+ if(spawn>L.spawn){spawn=0;objects.push({x:25+Math.random()*430,y:-25,kind:Math.random()<.77?'star':'cloud',speed:L.speed+Math.random()*85});}
+ if(left||keys.ArrowLeft)player-=245*dt;if(right||keys.ArrowRight)player+=245*dt;player=Math.max(30,Math.min(450,player));
+ for(let i=objects.length-1;i>=0;i--){const o=objects[i];o.y+=o.speed*dt;if(o.y>430&&o.y<500&&Math.abs(o.x-player)<39){if(o.kind==='star'){score++;message.textContent=['Wonderful! ⭐','Keep shining! ✨','A magical star! 🌟'][score%3];}else{score=Math.max(0,score-2);message.textContent='Watch out for that obstacle!';}scoreEl.textContent=score;objects.splice(i,1);}else if(o.y>550)objects.splice(i,1);}
+ timeEl.textContent=Math.max(0,Math.ceil(seconds));draw();
+ if(score>=L.goal){finish(true);return;}if(seconds<=0){finish(false);return;}raf=requestAnimationFrame(loop);
+}
+function hold(id,dir){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();if(dir==='left')left=true;else right=true;});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{if(dir==='left')left=false;else right=false;}));}
+hold('left','left');hold('right','right');
+window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){keys[e.key]=true;e.preventDefault();}});window.addEventListener('keyup',e=>{keys[e.key]=false;});
+canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect();if((e.clientX-r.left)/r.width<.5)left=true;else right=true;});['pointerup','pointerleave','pointercancel'].forEach(ev=>canvas.addEventListener(ev,()=>{left=false;right=false;}));
+document.querySelectorAll('[data-char]').forEach(b=>b.addEventListener('click',()=>{if(running)return;character=b.dataset.char;setChoices();draw();}));
+document.querySelectorAll('[data-level]').forEach(b=>b.addEventListener('click',()=>{if(running||b.disabled)return;level=+b.dataset.level;setChoices();goalEl.textContent=levels[level].goal;timeEl.textContent=levels[level].time;draw();showCover(levels[level].emoji+' '+levels[level].name,'Collect '+levels[level].goal+' stars before time runs out. Avoid the falling obstacles!','Start level ▶');}));
+$('start').addEventListener('click',()=>{if(level===2&&unlocked<2)return;start();});
+setChoices();goalEl.textContent=levels[0].goal;draw();
+})();
+</script>
+</body>
+</html>
