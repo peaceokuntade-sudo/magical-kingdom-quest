@@ -10,7 +10,7 @@ main{width:min(100%,580px);padding:20px;background:#ffffffdf;border:2px solid wh
 h1{text-align:center;margin:3px 0;font-size:clamp(1.5rem,5vw,2.1rem)}.sub{text-align:center;color:#6e6286;margin:4px 0 15px}
 .stats,.levels,.characters{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:10px 0}.pill{background:#f4edff;border-radius:13px;padding:8px 12px;font-weight:700}
 .label{font-size:.9rem;font-weight:750;margin-top:14px}.choice{border:2px solid #e4d8f8;background:#fff;border-radius:14px;padding:8px 12px;cursor:pointer;color:#423653;font-weight:650}.choice[aria-pressed=true]{border-color:#8d70d5;background:#f1eaff}.choice:disabled{opacity:.45;cursor:not-allowed}
-canvas{display:block;width:100%;height:auto;border:2px solid white;border-radius:18px;background:#cce9ff;touch-action:pan-y}.overlay{position:relative}.cover{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:18px;background:#fff9ffdf;border-radius:16px}.cover h2{margin:0 0 8px}.cover p{max-width:350px;margin:0 auto 14px}.hidden{display:none}
+canvas{display:block;width:100%;height:auto;border:2px solid white;border-radius:18px;background:#cce9ff;touch-action:pan-y}.overlay{position:relative}.cover{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:18px;background:linear-gradient(180deg,transparent 25%,#24123bbd 100%),url("magical_kingdom_quest_cover.png") center 35%/cover no-repeat;border:2px solid white;border-radius:16px;color:white;text-shadow:0 2px 8px #24123b}.cover h2{margin:0 0 8px;font-size:clamp(1.25rem,4vw,1.8rem)}.cover p{max-width:350px;margin:0 auto 14px;font-weight:650}.hidden{display:none}
 button.main{border:0;border-radius:16px;padding:12px 22px;background:#8d70d5;color:white;font-size:1.05rem;font-weight:750;cursor:pointer}.controls{display:flex;justify-content:center;gap:14px;margin:12px}.controls button{border:0;border-radius:16px;padding:12px 28px;background:#8d70d5;color:white;font-size:1.2rem;cursor:pointer}.help,.message{text-align:center;color:#6e6286;font-size:.9rem}.message{min-height:24px;color:#493a62;font-weight:700}
 </style>
 </head>
@@ -34,7 +34,7 @@ button.main{border:0;border-radius:16px;padding:12px 22px;background:#8d70d5;col
 <div class="stats"><div class="pill">⭐ Stars: <span id="score">0</span></div><div class="pill">🎯 Goal: <span id="goal">8</span></div><div class="pill">⏱️ <span id="time">40</span>s</div></div>
 <div class="overlay">
 <canvas id="game" width="480" height="520" aria-label="Move your character to collect stars and avoid clouds"></canvas>
-<section class="cover" id="cover"><div style="font-size:3rem">👸🏻 🧚 🐰</div><h2 id="coverTitle">Welcome, adventurer!</h2><p id="coverText">Collect 8 stars to unlock Moon Castle. Avoid rainy clouds. Choose your character and press start!</p><button class="main" id="start">Start level ▶</button></section>
+<section class="cover" id="cover"><h2 id="coverTitle">Welcome, adventurer!</h2><p id="coverText">Collect 8 stars to unlock Moon Castle. Avoid rainy clouds. Choose your character and press start!</p><button class="main" id="start">Start level ▶</button></section>
 </div>
 <div class="controls"><button id="left" aria-label="Move left">⬅️</button><button id="right" aria-label="Move right">➡️</button></div>
 <p class="help">Use ← → arrow keys or the buttons. You can also tap the left or right side of the game.</p>
